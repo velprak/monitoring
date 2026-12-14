@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insights</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<section id="login" hidden>
+  <svg class="hills" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path fill="#c3d7f6" d="M0 250 L160 170 L300 240 L470 120 L640 250 L800 180 L960 260 L1120 150 L1290 240 L1440 190 V520 H0z"/>
+    <path fill="#a9c5f1" d="M0 310 L140 250 L330 320 L520 220 L700 320 L900 240 L1080 330 L1260 250 L1440 310 V520 H0z"/>
+    <path fill="#86aeea" d="M0 370 C180 300 320 400 520 340 C700 290 860 400 1040 350 C1200 310 1330 380 1440 350 V520 H0z"/>
+    <path fill="#5f93e2" d="M0 430 C220 370 380 450 600 410 C820 370 980 460 1200 420 C1300 402 1380 420 1440 410 V520 H0z"/>
+    <path fill="#e9f1fd" d="M0 480 C260 440 520 500 760 470 C1000 440 1220 500 1440 470 V520 H0z"/>
+  </svg>
+  <div class="login-brand"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="4.5" height="9" rx="2"/><rect x="9.75" y="7" width="4.5" height="14" rx="2"/><rect x="16.5" y="3" width="4.5" height="18" rx="2"/></svg><span>Insights</span></div>
+  <form id="login-form" class="login-card">
+    <h1>Welcome to Insights</h1>
+    <p class="muted">Container status and logs for your platform</p>
+    <p id="login-error" class="error" role="alert"></p>
+    <label class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg><input id="login-user" autocomplete="username" placeholder="Username" aria-label="Username" required></label>
+    <label class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3M12 14.5v2.5"/></svg><input id="login-pass" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required>
+      <button type="button" class="eye" id="login-eye" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/><path class="slash" d="M4 4l16 16"/></svg></button></label>
+    <div class="login-row">
+      <label class="check"><input type="checkbox" id="login-remember"> Remember me</label>
+      <button type="button" class="link" id="login-forgot">Forgot password?</button>
+    </div>
+    <p class="muted small" id="login-forgot-note" hidden>Passwords are set by the administrator of this server. Ask them for a new one.</p>
+    <button type="submit" class="primary signin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Sign in</span></button>
+  </form>
+  <p class="login-foot"><span>Secure &middot; Reliable &middot; Scalable</span></p>
+</section>
+
+<div id="app" hidden>
+  <header>
+    <h1 class="title">Insights</h1>
+    <nav id="tabs">
+      <button data-tab="containers" class="active">Containers</button>
+      <button data-tab="logs">Logs</button>
+      <button data-tab="images">Images</button>
+      <button data-tab="tenants">Tenants</button>
+    </nav>
+    <div class="who"><span id="who" class="chip-static"></span><button id="logout" class="link">Sign out</button></div>
+  </header>
+
+  <main>
+    <!-- CONTAINERS -->
+    <section id="tab-containers">
+      <div id="docker-error" class="banner" hidden></div>
+      <div class="c-head">
+        <p class="muted">CPU, memory and restarts of every platform container, and usage of the server itself.</p>
+        <div class="filters">
+          <button id="c-refresh" class="primary">Refresh</button>
+        </div>
+      </div>
+      <div class="tiles" id="c-tiles"></div>
+      <div class="c-panels">
+        <div class="panel">
+          <h2>CPU by container</h2>
+          <p class="muted small">CPU in use now. 100 % is one full processor core.</p>
+          <div id="c-cpu" tabindex="0" aria-label="CPU by container"></div>
+        </div>
+        <div class="panel">
+          <h2>Memory by container</h2>
+          <p class="muted small">Memory in use now.</p>
+          <div id="c-mem" tabindex="0" aria-label="Memory by container"></div>
+        </div>
+        <div class="panel wide" id="cs-panel">
+          <div class="panel-title">
+            <h2>Container status</h2>
+            <div class="menu-wrap">
+              <button type="button" class="dots" id="cs-menu-btn" aria-label="Container status options" aria-haspopup="true" aria-expanded="false">&#8942;</button>
+              <div class="menu" id="cs-menu" hidden>
+                <button type="button" id="cs-full">View full screen</button>
+              </div>
+            </div>
+          </div>
+          <div class="table-wrap" id="cs-wrap" tabindex="0" aria-label="Container status">
+          <table class="tenants c-status">
+            <thead><tr><th>Container</th><th>Status</th><th class="num">Uptime</th><th class="num">Restarts (24 h)</th><th></th></tr></thead>
+            <tbody id="c-status"></tbody>
+          </table>
+          </div>
+        </div>
+      </div>
+      <p class="muted small" id="services-updated"></p>
+    </section>
+
+    <!-- LOGS -->
+    <section id="tab-logs" hidden>
+      <div class="panel">
+        <div class="filters">
+          <label id="f-tenant-wrap">Tenant <select id="f-tenant"></select></label>
+          <label>Service <select id="f-service"><option value="">All services</option></select></label>
+          <label>Time <select id="f-range">
+            <option value="15m">Last 15 minutes</option><option value="1h" selected>Last 1 hour</option>
+            <option value="6h">Last 6 hours</option><option value="24h">Last 24 hours</option>
+            <option value="7d">Last 7 days</option><option value="30d">Last 30 days</option>
+          </select></label>
+          <div class="levels" id="f-levels">
+            <button data-level="ERROR,FATAL" class="chip lvl-error">Errors</button>
+            <button data-level="WARN" class="chip lvl-warn">Warnings</button>
+            <button data-level="INFO" class="chip">Info</button>
+            <button data-level="DEBUG,TRACE" class="chip">Debug</button>
+          </div>
+          <label class="grow">Search <input id="f-q" type="search" placeholder="Search..."></label>
+          <label class="toggle"><input type="checkbox" id="f-live"> Live</label>
+          <button id="f-download" class="link">Download</button>
+        </div>
+        <div id="trace-pill" class="trace-pill" hidden></div>
+        <div class="log-top">
+          <div class="rate"><span>Log lines / min</span><b id="o-lines">-</b></div>
+          <div class="rate" id="o-errors-box"><span>Errors / min</span><b id="o-errors">-</b></div>
+          <div class="rate" id="o-warnings-box"><span>Warnings / min</span><b id="o-warnings">-</b></div>
+          <div class="volume">
+            <div class="box-title">Log volume by level
+              <span class="legend"><i class="k-e"></i>Error <i class="k-w"></i>Warning <i class="k-o"></i>Other</span></div>
+            <div class="histogram" id="histogram" aria-hidden="true"></div>
+          </div>
+        </div>
+        <p class="muted small rate-note">Rates are the average of the last 5 minutes.</p>
+        <div class="log-mid">
+          <div class="box">
+            <div class="box-title">Errors by service <span class="muted" id="o-total"></span></div>
+            <div id="o-services"></div>
+          </div>
+          <div class="box">
+            <div class="box-title">Recent errors</div>
+            <div class="recent" id="o-recent" tabindex="0" aria-label="Recent errors"></div>
+          </div>
+        </div>
+        <p class="muted small" id="log-count"></p>
+        <div class="log-stream" id="log-stream">
+          <div class="log-stream-title">
+            <span>Log stream</span>
+            <div class="menu-wrap">
+              <button type="button" class="dots" id="log-menu-btn" aria-label="Log stream options" aria-haspopup="true" aria-expanded="false">&#8942;</button>
+              <div class="menu" id="log-menu" hidden>
+                <button type="button" id="log-full">View full screen</button>
+                <button type="button" id="log-menu-download">Download</button>
+              </div>
+            </div>
+          </div>
+          <!-- the lines scroll inside this box; the page itself stays put -->
+          <div class="log-scroll" id="log-scroll" tabindex="0" aria-label="Log stream">
+            <div class="log-table" id="log-table"></div>
+            <p class="muted small log-end" id="log-end"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- IMAGES -->
+    <section id="tab-images" hidden>
+      <div class="panel">
+        <div class="c-head">
+          <div>
+            <h2>Images</h2>
+            <p class="muted" id="i-intro">Every image on this server with its tag and digest, and the containers running it.</p>
+          </div>
+          <div class="filters">
+            <label>Filter <input id="i-q" type="search" placeholder="image, tag or digest"></label>
+            <label class="toggle"><input type="checkbox" id="i-used"> In use only</label>
+            <button id="i-refresh" class="primary">Refresh</button>
+          </div>
+        </div>
+        <div id="i-error" class="banner" hidden></div>
+        <p class="muted small" id="i-count"></p>
+        <div class="table-wrap images-wrap" tabindex="0" aria-label="Images">
+          <table class="tenants c-status images">
+            <thead><tr><th>Image</th><th>Tag</th><th>Digest</th><th>Image ID</th><th class="num">Size</th><th>Created</th><th>Used by</th></tr></thead>
+            <tbody id="i-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TENANTS -->
+    <section id="tab-tenants" hidden>
+      <div class="panel">
+        <h2>Tenants</h2>
+        <p class="muted">Log activity per tenant in the last 24 hours. Select a tenant to open its logs.</p>
+        <table class="tenants">
+          <thead><tr><th>Tenant</th><th class="num">Lines</th><th class="num">Errors</th><th class="num">Warnings</th><th>Last seen</th><th>Busiest services</th></tr></thead>
+          <tbody id="tenant-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

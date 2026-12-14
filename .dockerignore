@@ -1,0 +1,10 @@
+data/
+tests/
+nginx/
+k8s/
+deploy/
+*web-ui*/
+*.md
+*.zip
+*.tar
+.git*

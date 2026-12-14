@@ -1,0 +1,45 @@
+image:
+  repository: insights
+  tag: latest
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+auth:
+  password: ""            # admin password (10+ characters); stored in a Secret made by the chart
+  existingSecret: ""      # or the name of a Secret that has the key INSIGHTS_PASSWORD
+
+config:
+  AUTH_SERVER_URL: "keycloak.example.com"
+  INSIGHTS_AUTH_PORT: "8443"
+  INSIGHTS_ADMIN_REALMS: "master"
+  INSIGHTS_LOG_RETENTION_DAYS: "30"
+  INSIGHTS_BACKFILL_SECONDS: "2592000"
+  INSIGHTS_MAX_DB_MB: "18000"
+
+persistence:
+  size: 20Gi
+  storageClass: ""
+  existingClaim: ""
+
+nodeMetrics:
+  enabled: true
+
+service:
+  port: 9420
+
+ingress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  hosts: []
+  tls: []
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+nodeSelector: {}
+tolerations: []

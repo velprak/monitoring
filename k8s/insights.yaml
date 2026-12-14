@@ -1,0 +1,189 @@
+# Insights on Kubernetes.
+#
+#   1. Use the namespace your application runs in. Put its name in the two lines marked NAMESPACE.
+#   2. kubectl -n <namespace> create secret generic insights-secret --from-literal=INSIGHTS_PASSWORD='<10+ characters>'
+#   3. Edit the ConfigMap values (AUTH_SERVER_URL at least), then:  kubectl -n <namespace> apply -f insights.yaml
+#   4. Route /insights/ on the portal host(s) to the Service: see ingress-example.yaml.
+#
+# The pod reads the Kubernetes API with its own ServiceAccount: list pods, read pod logs and
+# (if metrics-server is installed) pod metrics, in its own namespace only. Nothing else.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: insights
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: insights-reader
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: insights-reader
+subjects:
+  - kind: ServiceAccount
+    name: insights
+    namespace: my-namespace        # NAMESPACE: must be the namespace you apply this file to
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: insights-reader
+---
+# Optional: lets the Containers tab show cluster CPU / memory and node readiness.
+# Nodes are cluster-wide, so this needs a ClusterRole. Leave these two objects out if you
+# may not create cluster roles; the tab then shows containers only.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: insights-node-reader
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["nodes"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: insights-node-reader
+subjects:
+  - kind: ServiceAccount
+    name: insights
+    namespace: my-namespace        # NAMESPACE: same as above
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: insights-node-reader
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: insights-config
+data:
+  AUTH_SERVER_URL: "keycloak.example.com"         # Keycloak host name the portal signs in with
+  INSIGHTS_AUTH_PORT: "8443"
+  INSIGHTS_TENANTS: ""                            # optional: tenant-a,tenant-b
+  INSIGHTS_TENANT_ALIASES: ""                     # optional: realmname=tenantname
+  INSIGHTS_SHARED_SERVICES: ""                    # optional: services whose unlabelled lines every tenant may see
+  INSIGHTS_SSO_ROLE: ""                           # optional: only this portal role may open Insights
+  INSIGHTS_ADMIN_REALMS: "master"
+  INSIGHTS_LOG_RETENTION_DAYS: "30"
+  INSIGHTS_BACKFILL_SECONDS: "2592000"
+  INSIGHTS_MAX_DB_MB: "18000"                     # keep below the volume size
+  INSIGHTS_EXPECTED: ""                           # optional: workload names to flag as "Not found" when absent
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: insights-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 20Gi
+  # storageClassName: <your storage class>        # omit to use the cluster default
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: insights
+  labels:
+    app: insights
+spec:
+  replicas: 1                     # one writer for the log store; do not scale up
+  strategy:
+    type: Recreate                # the volume is ReadWriteOnce
+  selector:
+    matchLabels:
+      app: insights
+  template:
+    metadata:
+      labels:
+        app: insights
+    spec:
+      serviceAccountName: insights
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: insights
+          image: insights:latest                 # your registry/name:tag
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 9420
+          envFrom:
+            - configMapRef:
+                name: insights-config
+            - secretRef:
+                name: insights-secret
+          env:
+            - name: INSIGHTS_PLATFORM
+              value: kubernetes
+            - name: INSIGHTS_NAMESPACE              # defaults to the pod's own namespace; a comma list needs a Role in each
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          readinessProbe:
+            httpGet:
+              path: /insights/healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /insights/healthz
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: insights-data
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: insights
+spec:
+  selector:
+    app: insights
+  ports:
+    - name: http
+      port: 9420
+      targetPort: http

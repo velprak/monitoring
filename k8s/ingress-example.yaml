@@ -1,0 +1,26 @@
+# Example only: sends /insights/ on the tenant portal hosts to the Insights service (pages and API).
+# The portal page (web_ui) calls /insights/api/... on its own address, so this path must be
+# routed on every portal host. Adjust the class, hosts and TLS secret to your cluster, or add
+# the same path rule to the Ingress that already serves the portal.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: insights-api
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["*.example.com"]
+      secretName: wildcard-tls
+  rules:
+    - host: "*.example.com"
+      http:
+        paths:
+          - path: /insights/
+            pathType: Prefix
+            backend:
+              service:
+                name: insights
+                port:
+                  number: 9420

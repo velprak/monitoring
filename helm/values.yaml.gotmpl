@@ -1,0 +1,24 @@
+# Turns the settings in environments/<name>.yaml into chart values.
+image:
+  repository: {{ .Values.image.repository }}
+  tag: {{ .Values.image.tag | quote }}
+  pullPolicy: {{ .Values.image.pullPolicy }}
+imagePullSecrets: {{ .Values.imagePullSecrets | toYaml | nindent 2 }}
+
+auth:
+  {{- if .Values.existingSecret }}
+  existingSecret: {{ .Values.existingSecret }}
+  {{- else }}
+  password: {{ requiredEnv "INSIGHTS_PASSWORD" | quote }}
+  {{- end }}
+
+config: {{ .Values.config | toYaml | nindent 2 }}
+
+persistence: {{ .Values.persistence | toYaml | nindent 2 }}
+
+nodeMetrics:
+  enabled: {{ .Values.nodeMetrics }}
+
+ingress: {{ .Values.ingress | toYaml | nindent 2 }}
+
+resources: {{ .Values.resources | toYaml | nindent 2 }}

@@ -1,0 +1,53 @@
+# Insights (API and pages in one image) - runs from the published image, no source folder needed.
+# Place this file next to your other compose files and your .env:
+#   docker compose --env-file ../.env -f docker-compose-insights.yml up -d
+services:
+  insights:
+    image: ${INSIGHTS_IMAGE:-insights}:${INSIGHTS_TAG:-latest}
+    container_name: insights
+    restart: always
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    mem_limit: 512m
+    tmpfs:
+      - /tmp
+    environment:
+      - INSIGHTS_USER=${INSIGHTS_USER:-insights-admin}
+      - INSIGHTS_PASSWORD=${INSIGHTS_PASSWORD:?set INSIGHTS_PASSWORD in .env (10+ characters)}
+      - INSIGHTS_TENANTS=${INSIGHTS_TENANTS:-}
+      - INSIGHTS_TENANT_ALIASES=${INSIGHTS_TENANT_ALIASES:-}
+      # services whose unlabelled lines every tenant may see, e.g. postgres,nginx,configserver,web_ui
+      - INSIGHTS_SHARED_SERVICES=${INSIGHTS_SHARED_SERVICES:-}
+      - INSIGHTS_TENANT_USERS=${INSIGHTS_TENANT_USERS:-}
+      # portal single sign-on: the portal user's Keycloak token is verified here, tenant = realm
+      - AUTH_SERVER_URL=${AUTH_SERVER_URL}
+      - INSIGHTS_SSO_ROLE=${INSIGHTS_SSO_ROLE:-}
+      - INSIGHTS_ADMIN_REALMS=${INSIGHTS_ADMIN_REALMS:-master}
+      - INSIGHTS_AUTH_CONNECT=${INSIGHTS_AUTH_CONNECT:-}
+      - INSIGHTS_SSO_TLS_VERIFY=${INSIGHTS_SSO_TLS_VERIFY:-true}
+      - INSIGHTS_PORTAL_DOMAIN=${INSIGHTS_PORTAL_DOMAIN:-}
+      - INSIGHTS_ADMIN_HOSTS=${INSIGHTS_ADMIN_HOSTS:-}
+      - INSIGHTS_LOG_RETENTION_DAYS=${INSIGHTS_LOG_RETENTION_DAYS:-30}
+      - INSIGHTS_BACKFILL_SECONDS=${INSIGHTS_BACKFILL_SECONDS:-2592000}
+      - INSIGHTS_MAX_DB_MB=${INSIGHTS_MAX_DB_MB:-2048}
+      # optional: show only the containers on one Docker network; empty = every container on the server
+      - INSIGHTS_NETWORK=${INSIGHTS_NETWORK:-}
+      - INSIGHTS_EXPECTED=${INSIGHTS_EXPECTED:-}
+      - INSIGHTS_UI=${INSIGHTS_UI:-true}
+      - TZ=${INSIGHTS_TZ:-UTC}
+    volumes:
+      # Insights only sends GET requests to Docker (container list, state, stats, logs).
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./insights-data:/data
+    ports:
+      # direct access:  http://<server-ip>:9420/   Remove these two lines to reach it through nginx only.
+      - "${INSIGHTS_HTTP_PORT:-9420}:9420"
+    networks:
+      - platform
+
+networks:
+  platform:
+    # the Docker network your nginx is on, so nginx can reach "insights:9420"
+    name: ${INSIGHTS_DOCKER_NETWORK:?set INSIGHTS_DOCKER_NETWORK in .env to the Docker network your nginx is on (docker network ls)}
+    external: true

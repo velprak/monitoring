@@ -1,0 +1,54 @@
+# Settings for one cluster. Everything you normally change is in this file.
+
+namespace: my-namespace                 # the namespace your application runs in
+
+image:
+  repository: insights                  # your registry/name, for example registry.example.com/insights
+  tag: latest
+  pullPolicy: IfNotPresent
+imagePullSecrets: []                    # for a private registry: [{name: my-registry-secret}]
+
+# Admin password. Leave empty to take it from the INSIGHTS_PASSWORD environment variable when
+# helmfile runs. Or create the secret yourself and put its name here:
+#   kubectl -n <namespace> create secret generic insights-secret --from-literal=INSIGHTS_PASSWORD='<10+ characters>'
+existingSecret: ""
+
+config:
+  AUTH_SERVER_URL: "keycloak.example.com"   # Keycloak host name the portal signs in with
+  INSIGHTS_AUTH_PORT: "8443"
+  INSIGHTS_TENANTS: ""                      # optional: tenant-a,tenant-b
+  INSIGHTS_TENANT_ALIASES: ""               # optional: realmname=tenantname
+  INSIGHTS_SHARED_SERVICES: ""              # optional: services whose unlabelled lines every tenant may see
+  INSIGHTS_SSO_ROLE: ""                     # optional: only this portal role may open Insights
+  INSIGHTS_ADMIN_REALMS: "master"
+  INSIGHTS_LOG_RETENTION_DAYS: "30"
+  INSIGHTS_BACKFILL_SECONDS: "2592000"
+  INSIGHTS_MAX_DB_MB: "18000"               # keep below persistence.size
+  INSIGHTS_EXPECTED: ""                     # optional: workload names to flag as "Not found" when absent
+
+persistence:
+  size: 20Gi
+  storageClass: ""                      # empty = cluster default. Must be block storage, not NFS.
+  existingClaim: ""                     # use a volume claim you already created
+
+# Cluster CPU / memory and node readiness on the Containers tab. Needs a ClusterRole.
+# Set to false if you may not create cluster roles.
+nodeMetrics: true
+
+# Route /insights/ on the portal hosts to the service. Leave disabled if you add the path to
+# the Ingress that already serves the portal.
+ingress:
+  enabled: false
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+  hosts:
+    - "*.example.com"
+  tls: []                               # [{hosts: ["*.example.com"], secretName: wildcard-tls}]
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi

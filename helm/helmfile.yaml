@@ -1,0 +1,24 @@
+# Insights on Kubernetes with Helmfile.
+#
+#   export INSIGHTS_PASSWORD='<10+ characters>'        # admin password for the standalone page
+#   helmfile -e default diff                            # needs the helm-diff plugin; optional
+#   helmfile -e default apply
+#
+# Per-cluster settings live in environments/<name>.yaml. Copy default.yaml to add a cluster:
+#   helmfile -e production apply
+environments:
+  default:
+    values:
+      - environments/default.yaml
+---
+helmDefaults:
+  wait: true
+  timeout: 300
+  createNamespace: false          # Insights goes into the namespace your application already runs in
+
+releases:
+  - name: insights
+    namespace: {{ .Values.namespace }}
+    chart: ./charts/insights
+    values:
+      - values.yaml.gotmpl
